@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strata</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <button id="name" title="Rename the plan"></button>
+  <div id="modes" role="group" aria-label="View"></div>
+  <span class="sp"></span>
+  <input id="find" type="search" placeholder="Find" aria-label="Find a box" spellcheck="false">
+  <button id="warn"></button>
+  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
+  <button id="new" title="Ctrl+N">New</button><button id="open" title="Ctrl+O">Open</button><button id="save" title="Ctrl+S">Save</button>
+  <button id="agents" title="Give the plan to a coding agent">Agents</button>
+</header>
+<main>
+  <div id="pane"><div id="size"><div id="board"></div></div></div>
+  <div id="zoom" role="group" aria-label="Zoom">
+    <button data-z="out" aria-label="Zoom out">−</button><button data-z="one" id="zpc" title="Back to 100%">100%</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="fit">Fit</button>
+  </div>
+  <section id="panel" class="shut" aria-label="Details"></section>
+  <section id="start" hidden aria-label="Start">
+    <div>
+      <h1>Strata</h1>
+      <p>Plan the scripts of a Unity game by how long they live and in which scenes.</p>
+      <div class="seg"><button class="solid" data-start="new">New plan</button><button data-start="open">Open</button><button data-start="sample">Look at a sample</button></div>
+      <div id="recent"></div>
+    </div>
+  </section>
+</main>
+<div id="drop" hidden>Drop a plan to open it</div>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

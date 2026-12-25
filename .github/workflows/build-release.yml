@@ -1,0 +1,108 @@
+# Builds Strata on Windows and publishes a portable zip.
+# - Pull requests: run tests + build, upload the zip as a workflow artifact.
+# - Push to main: same, then if no release vX.Y.Z exists for the version in src-tauri/tauri.conf.json,
+#   create the tag and the GitHub Release with the zip. Bumping the version and merging = new release.
+# - Tag vX.Y.Z pushed by hand: still works; the tag must match the version.
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      FILE_DESCRIPTION: Strata - Architecture planner for Unity games
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: npm test
+
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $c = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($v -ne $c) { throw "tauri.conf.json version $v != Cargo.toml version $c" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "Tag $env:GITHUB_REF_NAME does not match version v$v" }
+          if (-not (Select-String -Path src-tauri/windows-app-manifest.xml -SimpleMatch "version=`"$v.0`"")) { throw "windows-app-manifest.xml is not at version $v.0" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build exe (MSVC, WebView2 loader linked statically)
+        working-directory: src-tauri
+        run: cargo build --release --locked
+
+      - name: Set file description
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -OutFile rcedit.exe
+          ./rcedit.exe src-tauri/target/release/strata.exe --set-version-string FileDescription "$env:FILE_DESCRIPTION" --set-version-string OriginalFilename "Strata.exe" --set-version-string InternalName "Strata"
+
+      - name: Check exe metadata
+        shell: pwsh
+        run: |
+          $i = (Get-Item src-tauri/target/release/strata.exe).VersionInfo
+          $i | Format-List ProductName, FileDescription, FileVersion, ProductVersion, CompanyName, LegalCopyright, OriginalFilename
+          if ($i.ProductName -ne 'Strata') { throw 'ProductName missing' }
+          if ($i.FileDescription -ne $env:FILE_DESCRIPTION) { throw 'FileDescription missing' }
+          if ($i.ProductVersion -ne '${{ steps.ver.outputs.version }}') { throw 'Version mismatch' }
+          if (-not $i.CompanyName -or -not $i.LegalCopyright) { throw 'Publisher / copyright missing' }
+
+      - name: Package portable zip
+        id: pkg
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          New-Item -ItemType Directory -Force dist/Strata | Out-Null
+          Copy-Item src-tauri/target/release/strata.exe dist/Strata/Strata.exe
+          (Get-Content packaging/README.txt -Raw).Replace('{{VERSION}}', $v) | Set-Content dist/Strata/README.txt -NoNewline
+          $zip = "Strata-$v-portable-win64.zip"
+          Compress-Archive -Path dist/Strata -DestinationPath "dist/$zip" -Force
+          "zip=dist/$zip" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Strata-${{ steps.ver.outputs.version }}-portable-win64
+          path: dist/Strata/
+
+      - name: Release needed?
+        id: rel
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v${{ steps.ver.outputs.version }}'
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { "publish=false" >> $env:GITHUB_OUTPUT; Write-Host "$tag already released" }
+          else { "publish=true" >> $env:GITHUB_OUTPUT; Write-Host "Publishing $tag" }
+          $global:LASTEXITCODE = 0
+
+      - name: Publish release
+        if: github.ref_type == 'tag' || steps.rel.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Strata ${{ steps.ver.outputs.version }}
+          files: ${{ steps.pkg.outputs.zip }}
+          generate_release_notes: true
