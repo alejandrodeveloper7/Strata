@@ -13,7 +13,7 @@ test('a saved plan opens with the same content', () => {
   assert.equal(P.saveText(q), P.saveText(p));
 });
 
-test('the web mock-up format opens (no version, no rows)', () => {
+test('a plan without version, name or rows opens', () => {
   const p = samplePlan();
   delete p.version; delete p.rows; delete p.name;
   const { plan: q } = P.loadText(JSON.stringify(p, null, 2));

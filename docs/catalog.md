@@ -2,6 +2,9 @@
 
 Check this before creating anything. Update it in the same commit that adds, changes or removes something.
 
+## Public files
+`README.md` (for people who find the repository), `docs/images/overview.png` and `screenshot.png` (made with the sample plan).
+
 ## Dependencies
 | Where | Dependency | Why |
 |---|---|---|
@@ -33,13 +36,13 @@ Check this before creating anything. Update it in the same commit that adds, cha
 
 ## `src/io.js` – files and dialogs (only module that knows Tauri)
 `IS_TAURI`, `fileName`, `dirOf`, `join`, `readBytes`, `writeText`, `exists`, `removeFile`, `dataDir`, `pickFiles`, `pickSave`,
-`onDrop`, `onClose`, `setTitle`. Shared with LocalizationForge, without what Strata does not need.
+`onDrop`, `onClose`, `setTitle`.
 
 ## UI (`src/ui/`)
 | Module | What |
 |---|---|
 | `dom.js` | `$`, `esc` (text → safe HTML), `h(spec, props, ...kids)`, `toast` |
-| `modal.js` | `modal`, `confirm`, `prompt`, `modalOpen` (from LocalizationForge) |
+| `modal.js` | `modal`, `confirm`, `prompt`, `modalOpen` |
 | `board.js` | `MODES`, `modeOf(linkType)`, `renderBoard`, `drawLines`, `drawWire`, `layout`, `zoomTo`, `zoomFit`, `isSel`, `LOLLIPOP` |
 | `panel.js` | `panelHTML(S)`; inside: `seg` (choice buttons), `field` (text bound to a key), `line`, `warnHTML`, `addData` |
 

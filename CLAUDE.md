@@ -25,6 +25,12 @@ they live) and columns (in which scenes). It saves a JSON plan plus a Markdown v
 - Release: bump the version (see below) and merge to `main`. GitHub Actions builds on Windows and, when no release
   `vX.Y.Z` exists yet, creates the tag and publishes the portable zip. Never hand-build release zips.
 
+## Public repo
+- Write everything as if the repository were public: README, docs, code, test data, images, commits, PRs and releases in
+  English, neutral, without personal details, quotes or notes about who asked for what. No paid assets.
+- `README.md` is only for people who use or build the app: image first, a few highlights, the rest under "All features".
+  Nothing about these docs or the release process. Update it, and the images if the look changed, with every new feature.
+
 ## Code rules
 - `src/plan.js`, `brief.js`, `sample.js` are pure: no DOM, no Tauri. Every rule about the plan (order, warnings, blocks,
   edits, file format) lives in `plan.js`.

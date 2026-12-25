@@ -415,7 +415,7 @@ $('agents').onclick = async () => {
   if (!v) return;
   try { await navigator.clipboard.writeText(v === 'plan' ? briefText(S.plan, file) : agentText(file, brief)); toast('Copied.'); } catch { toast("Couldn't copy.", true); }
 };
-document.addEventListener('paste', async (e) => { // a plan copied from the web mock-up
+document.addEventListener('paste', async (e) => { // a plan copied as JSON
   if (modalOpen() || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   let loaded;
   try { loaded = P.loadText(e.clipboardData.getData('text')); } catch { return; }
