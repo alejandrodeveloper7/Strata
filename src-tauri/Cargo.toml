@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Strata - Architecture planner for Unity games"
 authors = ["alejandrodeveloper7"]
+license = "MIT"
 repository = "https://github.com/alejandrodeveloper7/Strata"
 
 [build-dependencies]

@@ -3,7 +3,7 @@
 Check this before creating anything. Update it in the same commit that adds, changes or removes something.
 
 ## Public files
-`README.md` (for people who find the repository), `docs/images/overview.png` and `screenshot.png` (made with the sample plan).
+`LICENSE` (MIT), `README.md` (for people who find the repository), `docs/images/overview.png` and `screenshot.png` (made with the sample plan).
 
 ## Dependencies
 | Where | Dependency | Why |

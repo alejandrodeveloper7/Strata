@@ -56,3 +56,7 @@ You can also try the interface in a browser: serve `src/` with any static server
 
 - `npm test`: the plan rules, the file format and the text version. Needs [Node.js](https://nodejs.org) 22 and installs nothing.
 - `node tests/ui/run.mjs`: the interface in headless Chromium. Needs [Playwright](https://playwright.dev) installed globally and `NODE_PATH` set to the output of `npm root -g`.
+
+## License
+
+[MIT](LICENSE)
