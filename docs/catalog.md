@@ -3,7 +3,12 @@
 Check this before creating anything. Update it in the same commit that adds, changes or removes something.
 
 ## Public files
-`LICENSE` (MIT), `README.md` (for people who find the repository), `docs/images/overview.png` and `screenshot.png` (made with the sample plan).
+`LICENSE` (MIT), `README.md` (for people who find the repository), `docs/images/hero.gif` (made by `scripts/hero`) and
+`screenshot.png` (made with the sample plan).
+
+## `scripts/hero/` – README animation
+`plan.js` (`heroPlan()`, a small game, and `FOCUS`, the box whose text is shown), `hero.js` (`draw(t)`, on a canvas; opens in a browser too),
+`render.mjs` (frames with Playwright, GIF with ffmpeg; `--at=1,2.5` writes stills). The text shown comes from `briefText`.
 
 ## Dependencies
 | Where | Dependency | Why |

@@ -1,6 +1,6 @@
 # Strata
 
-![A game's scripts laid out by lifetime and scene, next to the same plan as text for a coding agent](docs/images/overview.png)
+![The scripts of a game on three layers by how long they live, seen through five views, while the matching line of the plan is written as text for a coding agent](docs/images/hero.gif)
 
 **Design your Unity architecture before you code it.** Strata is a portable Windows app that lays out the scripts of a Unity game by the two things that cause the most trouble: how long each one lives and which scenes it belongs to. Plan it on a board, and your coding agent reads the same plan as text.
 
