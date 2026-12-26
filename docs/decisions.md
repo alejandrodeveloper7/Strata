@@ -38,3 +38,8 @@ first even when they are MonoBehaviours, because they start the rest. Named rows
 **D-009 · 2026-12-25 · No `.bak` next to the plan**
 The plan lives in the game's Git repository, which already keeps versions, and a `.bak` would be
 noise there. Writes still go through a temp file.
+
+**D-010 · 2026-12-26 · README animation drawn by code, with the layers as a stack**
+A stack of slabs shows "height = lifetime" at a glance; the flat board needs reading, and the screenshot below already shows it.
+The plan and the text go through `plan.js` and `brief.js`, so the animation cannot promise something the app does not write.
+A screen recording was rejected: too much small text at README width.

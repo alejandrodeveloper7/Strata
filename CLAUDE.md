@@ -28,7 +28,8 @@ they live) and columns (in which scenes). It saves a JSON plan plus a Markdown v
 ## Public repo
 - Write everything as if the repository were public: README, docs, code, test data, images, commits, PRs and releases in
   English, neutral, without personal details, quotes or notes about who asked for what. No paid assets.
-- `README.md` is only for people who use or build the app: image first, a few highlights, the rest under "All features".
+- `README.md` is only for people who use or build the app: title, wide animated GIF, short description, screenshot of the
+  app, a few highlights, the rest under "All features". The GIF comes from `scripts/hero/render.mjs`.
   Nothing about these docs or the release process. Update it, and the images if the look changed, with every new feature.
 
 ## Code rules

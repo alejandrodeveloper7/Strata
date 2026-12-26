@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-25 · Version: 0.1.0_
+_Last updated: 2026-12-26 · Version: 0.1.0_
 
 ## State
 First desktop version, released. Tested in Node and in headless Chromium with a fake Tauri; CI builds it on Windows. Still to
@@ -13,6 +13,9 @@ check by hand on a Windows desktop: saving a plan and getting both files.
 - Add, drag, connect, rename, delete, undo / redo, find, zoom, move around.
 - `.strata.json` with autosave and recovery copy; `.md` for agents on every save; changes made on disk are picked up.
 - A plan can be pasted as JSON with Ctrl+V.
+
+## Done after v0.1.0
+- README opens with an animation: layers, the five views and the text for agents.
 
 ## Next steps
 - Planned for 0.2.0, not started:
