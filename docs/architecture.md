@@ -17,7 +17,7 @@ Strata.exe (Rust, Tauri 2)            WebView2 window (src/)
 | Plan | `src/plan.js` | Data model, rules, edits, `.strata.json` | Touch DOM, Tauri |
 | Text version | `src/brief.js` | Plan → Markdown, instructions for agents | Touch DOM, Tauri; decide rules |
 | Paths | `src/route.js` | Where each line goes | Touch DOM |
-| Common base | `src/common/`, `src/setup.js`, `src/i18n.js` | Settings, languages, color, new versions | Know about plans; be edited for one app |
+| Common base | `src/common/`, `src/setup.js`, `src/i18n.js` | Settings, languages, colors, new versions | Know about plans; be edited for one app |
 | Files | `src/io.js` | Dialogs, read / write, drop, close; browser fallback | Know about plans |
 | Drawing | `src/ui/board.js`, `panel.js`, `image.js` | State → HTML, lines, zoom, PNG | Change the plan |
 | App | `src/app.js` | State `S`, undo, commands, pointer, saving | Re-implement rules of `plan.js` |

@@ -192,7 +192,8 @@ const scenarios = {
   },
   async 'settings: language, color, new version'({ p, sample, shot, until }) {
     await sample(); await p.waitForSelector('#update:not([hidden])');
-    await p.click('#settings'); await p.click('.base-color[title=teal]'); await shot('settings');
+    await p.click('#settings'); await p.click('.base-color[title=teal]'); const plain = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await p.click('[data-kind=back] [title=plum]'); assert.notEqual(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), plain, 'the background follows its color'); await shot('settings');
     await p.selectOption('.base select', 'es'); await p.click('.modal .primary');
     assert.equal(await p.textContent('[data-mode=status]'), 'Estado'); await shot('spanish');
     await p.click('#update'); await shot('update'); await p.click('.modal .primary');

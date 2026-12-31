@@ -71,3 +71,10 @@ scenes under its own column. After eight scenes the colors repeat.
 **D-017 · 2026-12-31 · The image is made from the HTML of the board**
 An SVG with the board inside is drawn on a canvas, so the image cannot differ from the screen and needs no library.
 Drawing it again by hand on a canvas was rejected: two drawings to keep the same.
+
+**D-018 · 2026-12-31 · The background takes the hue of a color, never its light**
+The person chooses among six backgrounds, besides the original colors. Only their hue is used: every grey keeps its place between dark
+and light and gets a bit more light, so the hue is seen and the text stays readable. The greys are variables of `:root`, listed in
+`GREYS` (`setup.js`). A free color was rejected: a light or strong one would leave text that cannot be read.
+The layers of the board were already lighter, so here they rise less (`lift: 0.05`). The kinds of box keep their colors, except the grey
+one of objects, which follows the background to stay apart from it. The image of the board carries the same background.
