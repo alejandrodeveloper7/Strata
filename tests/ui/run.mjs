@@ -2,7 +2,7 @@
 // NODE_PATH=$(npm root -g) node tests/ui/run.mjs [screenshot folder] · ONLY=<part of a name> runs one scenario.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -17,14 +17,17 @@ const url = `http://localhost:${server.address().port}/`;
 
 /** Runs in the page. window.fake = { files, picks, closeApp } */
 function fakeTauri() {
+  window.fetch = ((real) => async (u, o) => (String(u).startsWith('https://api.github.com/') ? (window.fake.asked = u, new Response(JSON.stringify({ tag_name: 'v9.1.0' }))) : real(u, o)))(window.fetch);
   const files = JSON.parse(sessionStorage.getItem('files') ?? '{}'), keep = () => sessionStorage.setItem('files', JSON.stringify(files));
   const fake = window.fake = { files, open: null, saveAs: null, destroyed: false, set(p, t) { files[p] = t; keep(); } };
   const cmd = {
     read_bytes: ({ path }) => { if (!(path in files)) throw new Error('not found'); return new TextEncoder().encode(files[path]).buffer; },
     write_text: ({ path, text }) => fake.set(path, text), file_exists: ({ path }) => path in files, remove_file: ({ path }) => { delete files[path]; keep(); }, data_dir: () => 'C:\\data',
+    write_bytes: (body, o) => { fake.bytes = [...body.slice(0, 4)]; fake.bytesTo = decodeURIComponent(o.headers['x-path']); }, open_url: ({ url }) => { fake.opened = url; },
   };
   window.__TAURI__ = {
-    core: { invoke: async (c, a) => cmd[c](a ?? {}) },
+    core: { invoke: async (c, a, o) => cmd[c](a ?? {}, o) },
+    app: { getVersion: async () => '0.2.0' },
     dialog: { open: async () => fake.open, save: async () => fake.saveAs },
     webview: { getCurrentWebview: () => ({ onDragDropEvent: () => {} }) },
     window: { getCurrentWindow: () => ({ setTitle: async () => {}, onCloseRequested: (fn) => { fake.close = () => fn({ preventDefault() {} }); }, destroy: () => { fake.destroyed = true; } }) },
@@ -144,6 +147,59 @@ const scenarios = {
     await p.evaluate(() => { const x = '<img src=x onerror=window.bad=1>"'; window.fake.set('C:\\x.json', JSON.stringify({ scenes: [{ id: x, name: x }], data: [{ id: x, name: x }], boxes: [{ id: x, name: x, what: x, iface: x, k: 'obj', layer: 'logic', scenes: [x], so: [x], state: [x], comps: [{ name: x }], ui: 1 }], links: [] })); window.fake.open = 'C:\\x.json'; });
     await p.click('[data-start=open]'); await p.click('.box b'); await p.keyboard.press('4');
     assert.equal(await p.locator('main img').count(), 0); assert.equal(await p.evaluate(() => window.bad), undefined);
+  },
+  async 'one scene alone: its boxes, the shared ones and the way back'({ p, sample, box, shot }) {
+    await sample(); await shot('tints');
+    await p.click('.head [data-only=l1]'); await shot('one-scene');
+    assert.equal(await box('MenuController').count(), 0); assert.equal(await box('Hud').count(), 1); assert.equal(await box('SaveService').count(), 1);
+    assert.match(await p.locator('.cell>i').first().textContent(), /^Also in Level 2/);
+    await p.click('.tabs [data-only=l2]'); assert.equal(await box('Boss').count(), 1);
+    await p.keyboard.press('Escape'); assert.equal(await box('MenuController').count(), 1);
+    await p.click('[data-scene=l1]'); await p.click('#panel [data-only]'); await p.click('#panel .del');
+    assert.equal(await p.locator('.tabs').count(), 0);
+  },
+  async 'folded parts show only names and stay folded'({ p, sample, box, lines, save, until, shot }) {
+    await sample(); await save();
+    await p.click('[data-fold=app]'); assert.equal(await box('SaveService').locator('.body').count(), 0);
+    await p.keyboard.press('c'); assert.equal(await p.locator('.box:not(.mini)').count(), 0);
+    await box('Hud').hover(); assert.equal(await lines(), 2); await shot('compact');
+    await p.reload(); await until(() => document.querySelectorAll('.box.mini').length > 20);
+    await p.click('#compact'); assert.equal(await p.locator('.mini').count(), 0);
+  },
+  async 'lines go around the boxes'({ p, sample, shot }) {
+    await sample();
+    for (const mode of ['1', '2', '3', '4']) {
+      await p.keyboard.press(mode);
+      for (const id of await p.locator('[data-box]').evaluateAll((l) => l.map((e) => e.dataset.box))) {
+        await p.evaluate((x) => document.querySelector(`[data-box="${x}"]`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })), id);
+        const hits = await p.evaluate(() => {
+          const boxes = [...document.querySelectorAll('.box,.so-card')].map((e) => e.getBoundingClientRect()), o = document.getElementById('board').getBoundingClientRect(), out = [];
+          for (const path of document.querySelectorAll('#over>path')) for (let n = path.getTotalLength(), i = 8; i < n - 8; i += 4) { const q = path.getPointAtLength(i), x = q.x + o.left, y = q.y + o.top; if (boxes.some((r) => x > r.left + 2 && x < r.right - 2 && y > r.top + 2 && y < r.bottom - 2)) out.push([x | 0, y | 0]); }
+          return out;
+        });
+        assert.deepEqual(hits, [], `${id} in view ${mode}`);
+      }
+      if (mode === '1') { await p.locator('[data-box=PlayerHealth]').hover(); await shot('lines'); }
+    }
+  },
+  async 'the board as an image'({ p, sample, box, until, shot }) {
+    await sample(); await box('Hud').click();
+    await p.click('#image'); await p.waitForSelector('.modal canvas'); await shot('image');
+    if (shots) await writeFile(`${shots}/board.png`, Buffer.from((await p.evaluate(() => document.querySelector('.modal canvas').toDataURL())).split(',')[1], 'base64'));
+    await p.evaluate(() => { window.fake.saveAs = 'C:\\ñ\\board'; }); await p.click('.modal .primary');
+    await until(() => window.fake.bytesTo);
+    assert.deepEqual(await p.evaluate(() => [window.fake.bytesTo, window.fake.bytes]), ['C:\\ñ\\board.png', [137, 80, 78, 71]]);
+  },
+  async 'settings: language, color, new version'({ p, sample, shot, until }) {
+    await sample(); await p.waitForSelector('#update:not([hidden])');
+    await p.click('#settings'); await p.click('.base-color[title=teal]'); await shot('settings');
+    await p.selectOption('.base select', 'es'); await p.click('.modal .primary');
+    assert.equal(await p.textContent('[data-mode=status]'), 'Estado'); await shot('spanish');
+    await p.click('#update'); await shot('update'); await p.click('.modal .primary');
+    await until(() => window.fake.opened === 'https://github.com/alejandrodeveloper7/Strata/releases/latest');
+    await p.click('#update'); await p.click('.modal-foot button:has-text("Saltar")');
+    assert.equal(await p.locator('#update').isHidden(), true);
+    await p.reload(); await p.waitForSelector('#start:not([hidden])'); assert.equal(await p.textContent('[data-start=new]'), 'Plano nuevo'); assert.equal(await p.locator('#update').isHidden(), true);
   },
   async 'agent instructions'({ p, sample, shot }) {
     await sample(); await p.click('#agents'); await shot('agents');

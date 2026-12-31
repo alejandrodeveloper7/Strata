@@ -1,25 +1,29 @@
 // State, commands and event wiring. The rules live in plan.js, the drawing in ui/.
 import { $, h, toast } from './ui/dom.js';
 import { modal, confirm, prompt, modalOpen } from './ui/modal.js';
-import { MODES, drawLines, drawWire, isSel, layout, modeOf, renderBoard, zoomFit, zoomTo } from './ui/board.js';
+import { FOLDS, MODES, drawLines, drawWire, isSel, layout, modeOf, renderBoard, zoomFit, zoomTo } from './ui/board.js';
 import { panelHTML } from './ui/panel.js';
+import { boardImage } from './ui/image.js';
 import * as P from './plan.js';
 import { samplePlan } from './sample.js';
 import { MARK, agentText, briefText } from './brief.js';
 import * as io from './io.js';
+import { base, onBaseChange, t } from './setup.js';
 
 const S = {
   plan: P.emptyPlan(), path: null, dirty: false, diskText: null, saving: null, saveTimer: 0,
   mode: 'structure', zoom: 1, sel: null, hover: null, panel: false, query: '',
   undo: [], redo: [], lastKey: '',
+  only: '', folded: new Set(), // how the board is seen, not part of the plan: scene shown alone, and parts that show only names
 };
 
 // ---------- drawing ----------
 function render() {
+  if (S.only && (S.plan.scenes.length < 2 || !S.plan.scenes.some((s) => s.id === S.only))) S.only = '';
   renderBoard(S);
-  $('modes').innerHTML = Object.entries(MODES).map(([k, m], i) => `<button data-mode="${k}" title="Key ${i + 1}" aria-pressed="${k === S.mode}">${m.name}</button>`).join('');
+  $('modes').innerHTML = Object.keys(MODES).map((k, i) => `<button data-mode="${k}" title="${t('key', i + 1)}" aria-pressed="${k === S.mode}">${t('mode.' + k)}</button>`).join('');
   const n = P.problems(S.plan).length;
-  $('warn').textContent = n ? `${n} warning${n > 1 ? 's' : ''}` : 'No warnings';
+  $('warn').textContent = t('warnings', n);
   $('warn').className = n ? 'on' : '';
   renderBar();
 }
@@ -41,6 +45,30 @@ function setMode(mode) {
   S.mode = mode;
   if (S.sel?.k === 'link' || (S.sel?.k === 'so' && mode !== 'data')) { S.sel = null; S.panel = false; }
   render(); renderPanel();
+}
+
+// ---------- one scene, and parts that show only names ----------
+function showOnly(id) {
+  S.only = id;
+  render(); renderPanel();
+  $('pane').scrollLeft = 0;
+}
+const foldedPlans = () => { try { return JSON.parse(localStorage.getItem('strata.folded')) ?? {}; } catch { return {}; } };
+/** What is folded is remembered on this PC for each plan file. */
+function keepFolded() {
+  if (!S.path) return;
+  const { [S.path]: _, ...rest } = foldedPlans();
+  localStorage.setItem('strata.folded', JSON.stringify(Object.fromEntries([[S.path, [...S.folded]], ...Object.entries(rest)].slice(0, 20))));
+}
+function fold(keys, on) {
+  keys.forEach((k) => (on ? S.folded.add(k) : S.folded.delete(k)));
+  render(); keepFolded();
+}
+/** Everything as names, or everything open again. */
+function compact() {
+  const on = !FOLDS.every((k) => S.folded.has(k));
+  if (!on) S.folded.clear();
+  fold(FOLDS, on);
 }
 
 // ---------- edits and undo ----------
@@ -74,11 +102,11 @@ function remove() {
   if (S.sel.k === 'scene' && S.plan.scenes.length < 2) return;
   const sel = S.sel;
   edit((p) => { P.removeItem(p, sel); S.sel = null; S.panel = false; });
-  toast('Deleted. Undo brings it back.');
+  toast(t('deleted'));
 }
 function connect(from, to, type, fc = '', tc = '') {
   if (from === to) return;
-  if (S.plan.links.some((l) => l.t === type && l.from === from && l.fc === fc && l.to === to && l.tc === tc)) { toast('Already connected.'); return; }
+  if (S.plan.links.some((l) => l.t === type && l.from === from && l.fc === fc && l.to === to && l.tc === tc)) { toast(t('already')); return; }
   edit((p) => { S.sel = { k: 'link', id: P.connect(p, type, from, to, fc, tc).id }; S.panel = true; S.mode = modeOf(type); });
 }
 const placeOf = (d) => ({ layer: d.layer, scenes: d.sc ? d.sc.split(',') : [], ui: !!d.ui, row: d.row ?? '' });
@@ -86,7 +114,7 @@ const placeOf = (d) => ({ layer: d.layer, scenes: d.sc ? d.sc.split(',') : [], u
 /** Buttons "data-set" of the panel: field and value for the selected item. */
 function setField(item, name, v) {
   if (name === 'scene') {
-    if (item.scenes.length === 1 && item.scenes[0] === v) { toast('A box needs at least one scene.'); return; }
+    if (item.scenes.length === 1 && item.scenes[0] === v) { toast(t('oneScene')); return; }
     edit((p) => P.toggleScene(p, item, v));
   } else {
     edit((p) => {
@@ -108,14 +136,15 @@ const ACTIONS = {
   so: (v) => select('so', v),
   box: (v) => (isSel(S, 'box', v) ? select() : select('box', v)),
   ghost: (v) => select('box', v), gob: (v) => select('box', v),
+  only: (v) => showOnly(v), fold: (v) => fold([v], !S.folded.has(v)), compact: () => compact(),
   link: (v) => select('link', v), scene: (v) => select('scene', v),
   rowsel: (v) => (isSel(S, 'row', v) ? select() : select('row', v)),
   go: (v) => { S.mode = modeOf(linkById(v).t); select('link', v); },
   fix: (v) => { edit(() => { Object.assign(P.flip(linkById(v)), { t: 'event' }); S.sel = { k: 'link', id: v }; S.panel = true; S.mode = 'events'; }); },
   add: (_, d) => { const { layer, scenes, ui, row } = placeOf(d); create('box', (p) => push(p.boxes, P.newBox({ k: layer === 'scene' ? 'mono' : 'plain', layer, scenes, ui, row }))); },
-  newrow: (_, d) => { const { layer, scenes, ui } = placeOf(d); create('row', (p) => P.addRow(p, layer, scenes, ui)); },
+  newrow: (_, d) => { const { layer, scenes, ui } = placeOf(d); create('row', (p) => P.addRow(p, layer, scenes, ui, t('newRow'), t('general'))); },
   newso: () => create('so', (p) => push(p.data, { id: P.uid(), name: 'NewConfig', what: '', mut: false })),
-  newscene: () => create('scene', (p) => push(p.scenes, { id: P.uid(), name: 'New scene' })),
+  newscene: () => create('scene', (p) => { S.only = ''; return push(p.scenes, { id: P.uid(), name: t('newScene') }); }),
   close: () => select(),
   del: () => remove(),
   flip: () => edit(() => P.flip(item())),
@@ -142,7 +171,7 @@ document.addEventListener('click', (e) => {
 $('undo').onclick = undo; $('redo').onclick = redo;
 $('warn').onclick = () => { S.sel = null; S.panel = true; render(); renderPanel(); };
 $('name').onclick = async () => {
-  const name = await prompt('Rename the plan', { label: 'Name', value: S.plan.name, ok: 'Rename', check: (v) => (v.trim() ? '' : 'Write a name.') });
+  const name = await prompt(t('renameTitle'), { label: t('name'), value: S.plan.name, ok: t('rename'), check: (v) => (v.trim() ? '' : t('writeName')) });
   if (name) edit((p) => { p.name = name.trim(); });
 };
 $('find').addEventListener('input', () => { S.query = $('find').value; render(); document.querySelector('.box.hit')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
@@ -184,13 +213,14 @@ document.addEventListener('keydown', (e) => {
   if (ctrl) {
     if (k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     if (k === 'y') { e.preventDefault(); redo(); }
-  } else if (k === 'escape') { if (S.sel) select(); }
+  } else if (k === 'escape') { if (S.sel) select(); else if (S.only) showOnly(''); }
   else if (k === 'delete') { if (S.sel) remove(); }
   else if (k === 'enter' && e.target.dataset.box) select('box', e.target.dataset.box);
   else if (k === 'enter' && e.target.dataset.card) select('so', e.target.dataset.card);
   else if (k === '+' || k === '=') zoomTo(S, S.zoom * 1.2);
   else if (k === '-') zoomTo(S, S.zoom / 1.2);
   else if (k === '0') zoomTo(S, 1);
+  else if (k === 'c') compact();
   else if (Object.keys(MODES)[k - 1]) setMode(Object.keys(MODES)[k - 1]);
 });
 
@@ -283,7 +313,9 @@ const resized = new ResizeObserver(() => { layout(S); drawLines(S); });
 resized.observe($('board')); resized.observe($('pane'));
 
 // ---------- files ----------
-const FILTER = [{ name: 'Strata plan', extensions: ['json'] }];
+const filter = () => [{ name: t('planFile'), extensions: ['json'] }];
+/** Text of an error for the user. Those of plan.js have a key. */
+const why = (e) => (e?.key ? t(e.key) : e?.message ?? String(e));
 const recoveryPath = async () => io.join(await io.dataDir(), 'recovery' + P.FILE_EXT);
 const dropRecovery = async () => { if (io.IS_TAURI) await recoveryPath().then(io.removeFile).catch(() => {}); };
 const readText = async (src) => new TextDecoder().decode(await io.readBytes(src));
@@ -292,7 +324,7 @@ const sameText = (a, b) => a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n')
 
 function startPlan(plan, { path = null, diskText = null, dirty = false } = {}) {
   clearTimeout(S.saveTimer);
-  Object.assign(S, { plan, path, diskText, dirty, sel: null, hover: null, panel: false, query: '', undo: [], redo: [], lastKey: '' });
+  Object.assign(S, { plan, path, diskText, dirty, sel: null, hover: null, panel: false, query: '', undo: [], redo: [], lastKey: '', only: '', folded: new Set(path ? foldedPlans()[path] : []) });
   $('find').value = ''; $('start').hidden = true;
   render(); renderPanel();
   $('pane').scrollTop = $('pane').scrollLeft = 0;
@@ -319,18 +351,18 @@ async function takeDiskChanges() {
   const text = await readText(S.path);
   if (S.diskText !== null && sameText(text, S.diskText)) return true;
   if (S.dirty) {
-    const v = await modal({ title: 'The plan changed outside Strata', body: h('p', 'Another program, such as your coding agent, changed this file while you had changes of your own.'), buttons: [{ label: 'Keep mine', value: 'mine' }, { label: 'Use the file', value: 'file', primary: true }] });
+    const v = await modal({ title: t('changedTitle'), body: h('p', t('changedText')), buttons: [{ label: t('keepMine'), value: 'mine' }, { label: t('useFile'), value: 'file', primary: true }] });
     if (!v) return false;
     if (v === 'mine') { S.diskText = text; return true; }
   }
   let loaded;
-  try { loaded = P.loadText(text); } catch (e) { toast(`The plan file changed and cannot be read. ${e.message}`, true); return false; }
+  try { loaded = P.loadText(text); } catch (e) { toast(t('changedBad', why(e)), true); return false; }
   S.undo.push(JSON.stringify(S.plan));
   Object.assign(S, { plan: loaded.plan, diskText: text, dirty: false, redo: [], lastKey: '' });
   if (!P.itemOf(S.plan, S.sel)) S.sel = null;
   render(); renderPanel();
   await writeBrief(S.plan, S.path).catch(() => {});
-  toast(loaded.dropped.length ? `Updated from the file. Not understood: ${loaded.dropped.slice(0, 3).join(', ')}.` : 'Updated with the changes made in the file.', !!loaded.dropped.length);
+  toast(loaded.dropped.length ? t('updatedDropped', loaded.dropped.slice(0, 3).join(', ')) : t('updated'), !!loaded.dropped.length);
   return true;
 }
 /** Write pending changes now. One write at a time. → false when it failed. */
@@ -349,7 +381,7 @@ async function saveNow() {
       if (P.saveText(S.plan) === text) S.dirty = false;
       await writeBrief(plan, path);
       return true;
-    } catch (e) { toast(`Couldn't save. ${e.message ?? e}`, true); return false; }
+    } catch (e) { toast(t('saveFailed', why(e)), true); return false; }
   })();
   const ok = await S.saving;
   S.saving = null;
@@ -359,11 +391,11 @@ async function saveNow() {
 async function save({ as = false } = {}) {
   if (!$('start').hidden) return false;
   if (S.path && !as) { S.dirty = true; return saveNow(); }
-  let path = await io.pickSave(S.path ?? 'architecture' + P.FILE_EXT, FILTER);
+  let path = await io.pickSave(S.path ?? 'architecture' + P.FILE_EXT, filter());
   if (!path) return false;
   if (!path.toLowerCase().endsWith(P.FILE_EXT)) {
     path = path.replace(/(\.strata)?(\.json)?$/i, '') + P.FILE_EXT;
-    if (await io.exists(path) && !await confirm('Replace the file?', `"${io.fileName(path)}" already exists.`, 'Replace', true)) return false;
+    if (await io.exists(path) && !await confirm(t('replaceTitle'), t('replaceText', io.fileName(path)), t('replace'), true)) return false;
   }
   if (!io.IS_TAURI) { await io.writeText(path, P.saveText(S.plan)); S.dirty = false; renderBar(); return true; }
   clearTimeout(S.saveTimer);
@@ -372,29 +404,29 @@ async function save({ as = false } = {}) {
   // The dialog already asked about replacing, so what is on disk now is not a change to ask about.
   Object.assign(S, { path, dirty: true, diskText: await io.exists(path) ? await readText(path) : null });
   const ok = await saveNow();
-  if (ok) { remember(path); if (first) await dropRecovery(); toast('Saved with its text version for agents. From now on it saves by itself.'); }
+  if (ok) { remember(path); keepFolded(); if (first) await dropRecovery(); toast(t('savedFirst')); }
   return ok;
 }
 /** Before replacing the plan. → false = stay */
 async function leave() {
   if (!$('start').hidden || !S.dirty) return true;
-  if (S.path) return (await saveNow()) || !!await confirm('Plan not saved', 'The last changes could not be saved. Continue and lose them?', 'Discard changes', true);
-  const v = await modal({ title: 'Save this plan?', body: h('p', `"${S.plan.name}" has changes that are not saved in a file.`), buttons: [{ label: 'Discard', value: 'no', danger: true }, { label: 'Save', value: 'yes', primary: true }] });
+  if (S.path) return (await saveNow()) || !!await confirm(t('notSavedTitle'), t('notSavedText'), t('discardChanges'), true);
+  const v = await modal({ title: t('saveTitle'), body: h('p', t('saveText', S.plan.name)), buttons: [{ label: t('discard'), value: 'no', danger: true }, { label: t('save'), value: 'yes', primary: true }] });
   if (v === 'yes') return save();
   if (v === 'no') await dropRecovery();
   return v === 'no';
 }
-async function newPlan() { if (await leave()) startPlan(P.emptyPlan()); }
-async function openDialog() { const [src] = await io.pickFiles(FILTER); if (src) await openSource(src); }
+async function newPlan() { if (await leave()) startPlan(P.emptyPlan(t('newPlan'), t('scene'))); }
+async function openDialog() { const [src] = await io.pickFiles(filter()); if (src) await openSource(src); }
 async function openSource(src) {
   let text, loaded;
-  try { text = await readText(src); loaded = P.loadText(text); } catch (e) { toast(`Couldn't open it. ${e.message ?? e}`, true); return false; }
+  try { text = await readText(src); loaded = P.loadText(text); } catch (e) { toast(t('openFailed', why(e)), true); return false; }
   if (!await leave()) return false;
   // Any .json can be opened, but only a .strata.json is saved in place.
   const path = typeof src === 'string' && src.toLowerCase().endsWith(P.FILE_EXT) ? src : null;
   startPlan(loaded.plan, { path, diskText: path && text, dirty: !path });
-  if (path) { remember(path); await writeBrief(S.plan, path).catch((e) => toast(`Couldn't write the text version. ${e.message ?? e}`, true)); }
-  if (loaded.dropped.length) toast(`Not understood and left out: ${loaded.dropped.slice(0, 3).join(', ')}.`, true);
+  if (path) { remember(path); await writeBrief(S.plan, path).catch((e) => toast(t('textFailed', why(e)), true)); }
+  if (loaded.dropped.length) toast(t('dropped', loaded.dropped.slice(0, 3).join(', ')), true);
   return true;
 }
 const recent = () => { try { return JSON.parse(localStorage.getItem('strata.recent')) ?? []; } catch { return []; } };
@@ -408,35 +440,77 @@ $('new').onclick = newPlan; $('open').onclick = openDialog; $('save').onclick = 
 $('agents').onclick = async () => {
   const file = S.path ? io.fileName(S.path) : 'architecture' + P.FILE_EXT, brief = file.slice(0, -P.FILE_EXT.length) + '.md';
   const v = await modal({
-    title: 'Give the plan to a coding agent', wide: true,
-    body: [h('p', `Save the plan in the docs folder of your game's repository. Strata keeps ${brief} next to it: the same plan as text.`), h('p', "Paste this in the game's CLAUDE.md, and change the paths if yours are different:"), h('textarea', { value: agentText(file, brief), readOnly: true })],
-    buttons: [{ label: 'Copy the whole plan as text', value: 'plan' }, { label: 'Copy instructions', value: 'rules', primary: true }],
+    title: t('agentsTitle'), wide: true,
+    body: [h('p', t('agents1', brief)), h('p', t('agents2')), h('textarea', { value: agentText(file, brief), readOnly: true })],
+    buttons: [{ label: t('copyPlan'), value: 'plan' }, { label: t('copyRules'), value: 'rules', primary: true }],
   });
   if (!v) return;
-  try { await navigator.clipboard.writeText(v === 'plan' ? briefText(S.plan, file) : agentText(file, brief)); toast('Copied.'); } catch { toast("Couldn't copy.", true); }
+  try { await navigator.clipboard.writeText(v === 'plan' ? briefText(S.plan, file) : agentText(file, brief)); toast(t('copied')); } catch { toast(t('copyFailed'), true); }
 };
+$('image').onclick = async () => {
+  if (!$('start').hidden) return;
+  const scene = S.plan.scenes.find((s) => s.id === S.only)?.name;
+  try {
+    const { blob, canvas } = await boardImage(S.plan.name, [t('mode.' + S.mode), scene].filter(Boolean).join(' · '));
+    canvas.className = 'preview';
+    const v = await modal({ title: t('imageTitle'), wide: true, body: [h('p', t('imageText')), canvas], buttons: [{ label: t('imageCopy'), value: 'copy' }, { label: t('imageSave'), value: 'save', primary: true }] });
+    if (v === 'copy') { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast(t('imageCopied')); }
+    if (v !== 'save') return;
+    const name = (S.path ? io.fileName(S.path).slice(0, -P.FILE_EXT.length) : 'architecture') + '.png';
+    let path = await io.pickSave(S.path ? io.join(io.dirOf(S.path), name) : name, [{ name: t('imageFile'), extensions: ['png'] }]);
+    if (!path) return;
+    if (!/\.png$/i.test(path)) {
+      path += '.png';
+      if (await io.exists(path) && !await confirm(t('replaceTitle'), t('replaceText', io.fileName(path)), t('replace'), true)) return;
+    }
+    await io.writeBytes(path, blob);
+    toast(t('imageSaved'));
+  } catch (e) { toast(t('imageFailed', why(e)), true); }
+};
+
+// ---------- common base: settings and new versions ----------
+function showUpdate() {
+  const v = base.found();
+  $('update').hidden = !v;
+  if (v) $('update').textContent = t('base.foundShort', v);
+}
+function openUpdate() {
+  const v = base.found();
+  if (!v) return;
+  modal({ title: t('base.found', v), body: base.updateBody(), cancel: t('base.later'), buttons: [{ label: t('base.skip'), value: 'skip' }, { label: t('base.download'), value: 'get', primary: true }] })
+    .then((x) => { if (x === 'skip') { base.skip(v); showUpdate(); } if (x === 'get') base.download().catch(() => toast(t('base.openFailed'), true)); });
+}
+$('update').onclick = openUpdate;
+$('settings').onclick = () => modal({ title: t('base.settings'), body: base.settingsBody({ onFound: showUpdate }), cancel: false, buttons: [{ label: t('close'), value: true, primary: true }] });
+onBaseChange((name) => {
+  if (name === 'lang') { base.localize(); render(); renderPanel(); }
+  showUpdate();
+});
+
 document.addEventListener('paste', async (e) => { // a plan copied as JSON
   if (modalOpen() || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   let loaded;
   try { loaded = P.loadText(e.clipboardData.getData('text')); } catch { return; }
-  if (await leave()) { startPlan(loaded.plan, { dirty: true }); touch(); toast('Plan pasted. Save it to keep it.'); }
+  if (await leave()) { startPlan(loaded.plan, { dirty: true }); touch(); toast(t('pasted')); }
 });
 io.onDrop({ hover: (on) => { $('drop').hidden = !on; }, drop: ([src]) => openSource(src) });
 addEventListener('focus', () => {
   if (!io.IS_TAURI || !S.path || S.saving || modalOpen()) return;
   S.saving = takeDiskChanges().catch(() => false).finally(() => { S.saving = null; }); // same lock as saving
 });
-io.onClose(async () => (!S.path && $('start').hidden && S.dirty ? leave() : (await saveNow()) || !!await confirm('Changes not saved', 'The last changes could not be saved. Close anyway?', 'Close', true)));
+io.onClose(async () => (!S.path && $('start').hidden && S.dirty ? leave() : (await saveNow()) || !!await confirm(t('closeTitle'), t('closeText'), t('close'), true)));
 
 /** After a crash, offer the recovery copy; otherwise continue with the last plan. */
 async function boot() {
+  base.localize(); showUpdate();
+  base.check().then(showUpdate);
   render(); renderPanel(); showStart();
   if (!io.IS_TAURI) return;
   const path = await recoveryPath();
   if (await io.exists(path)) {
     try {
       const { plan } = P.loadText(await readText(path));
-      const v = await modal({ title: 'Continue where you left off?', body: h('p', `"${plan.name}" was not saved in a file the last time.`), buttons: [{ label: 'Discard', value: 'no', danger: true }, { label: 'Continue', value: 'yes', primary: true }] });
+      const v = await modal({ title: t('continueTitle'), body: h('p', t('continueText', plan.name)), buttons: [{ label: t('discard'), value: 'no', danger: true }, { label: t('continue'), value: 'yes', primary: true }] });
       if (v === 'yes') { startPlan(plan, { dirty: true }); return; }
       if (v === 'no') await dropRecovery();
     } catch { await dropRecovery(); }

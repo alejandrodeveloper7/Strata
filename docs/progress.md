@@ -1,10 +1,10 @@
 # Progress
 
-_Last updated: 2026-12-26 · Version: 0.1.0_
+_Last updated: 2026-12-31 · Version: 0.2.0_
 
 ## State
-First desktop version, released. Tested in Node and in headless Chromium with a fake Tauri; CI builds it on Windows. Still to
-check by hand on a Windows desktop: saving a plan and getting both files.
+Version 0.2.0. Tested in Node and in headless Chromium with a fake Tauri; CI builds it on Windows. Still to
+check by hand on a Windows desktop: saving a plan and getting both files, copying and saving the image, opening the download page.
 
 ## Done (v0.1.0)
 - Three layers, scene columns, blocks that span several scenes (with gaps), rows with a name, additive UI area.
@@ -14,17 +14,14 @@ check by hand on a Windows desktop: saving a plan and getting both files.
 - `.strata.json` with autosave and recovery copy; `.md` for agents on every save; changes made on disk are picked up.
 - A plan can be pasted as JSON with Ctrl+V.
 
-## Done after v0.1.0
+## Done (v0.2.0)
+- One scene alone, a color for each scene, folding of layers and rows (and "Compact" for everything).
+- Lines go around the boxes. The board can be copied or saved as an image.
+- Common base: settings, English and Spanish, app color, notice of new versions, link for bugs and ideas.
+- MIT with the Commons Clause, licenses of the libraries in the zip, forms for issues.
 - README opens with an animation: layers, the five views and the text for agents.
 
 ## Next steps
-- Planned for 0.2.0, not started:
-  - **Show one scene only**: just the column of a scene. To decide: how boxes shared with other scenes look (they should
-    stay, marked with the other scenes) and whether the whole app layer stays visible.
-  - **Columns easier to tell apart**: a different background color per scene. The colors must not be confused with those
-    of the boxes, and rows that span several scenes must still read as shared.
-- Fold boxes by system when plans grow.
-- Export the board as an image for the GDD.
 - Compare the plan with the C# code of the project (classes and interfaces first; lifetime is harder to know).
 
 ## Known limits

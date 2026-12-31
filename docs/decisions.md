@@ -43,3 +43,31 @@ noise there. Writes still go through a temp file.
 A stack of slabs shows "height = lifetime" at a glance; the flat board needs reading, and the screenshot below already shows it.
 The plan and the text go through `plan.js` and `brief.js`, so the animation cannot promise something the app does not write.
 A screen recording was rejected: too much small text at README width.
+
+**D-011 · 2026-12-31 · MIT with the Commons Clause**
+Anyone can use, read and change the app, also at work, but not sell it. It is "source available", not open source. Plain MIT
+was replaced because it allows reselling the app. The zip carries the licenses of the libraries inside the exe.
+
+**D-012 · 2026-12-31 · Common base as a copied folder**
+Settings, languages, color and the notice of new versions are the same in several apps. `src/common/` is copied unchanged and
+has a version number. A package or a submodule was rejected: the apps have no build step, and one repository should be enough to build.
+
+**D-013 · 2026-12-31 · The app tells about new versions, it does not install them**
+One request a day at most to the public GitHub API, without data about the person, and it can be turned off. Updating by
+itself was rejected: it needs a signature and would replace an exe that is in use.
+
+**D-014 · 2026-12-31 · Lines go around the boxes**
+Curves crossed over boxes and covered their text. Paths follow the gaps between boxes (shortest path with a cost for each
+turn on a grid made from the edges of the boxes). Drawing curves behind the boxes was rejected: it hides where they go.
+
+**D-015 · 2026-12-31 · One scene is a way of looking, not a filter of the plan**
+The whole app layer stays, because every scene uses it, and shared boxes say in which other scenes they live. It is not saved in the plan, so
+the file does not change by looking at it. Folding works the same way and keeps the names, so lines and drags still work.
+
+**D-016 · 2026-12-31 · A soft color for each scene, mixed at 13 %**
+Strong enough to tell columns apart, weak enough not to be read as a type of box. A shared cell shows the color of each of its
+scenes under its own column. After eight scenes the colors repeat.
+
+**D-017 · 2026-12-31 · The image is made from the HTML of the board**
+An SVG with the board inside is drawn on a canvas, so the image cannot differ from the screen and needs no library.
+Drawing it again by hand on a canvas was rejected: two drawings to keep the same.

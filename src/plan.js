@@ -13,7 +13,7 @@ export const LAYERS = {
 
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 9);
 export const newBox = (o = {}) => ({ id: uid(), name: 'NewScript', k: 'plain', layer: 'app', scenes: [], row: '', what: '', iface: '', impls: '', so: [], state: [], comps: [], status: 'planned', entry: false, runtime: false, ui: false, ...o });
-export const emptyPlan = (name = 'New plan') => ({ version: VERSION, name, scenes: [{ id: uid(), name: 'Scene 1' }, { id: uid(), name: 'Scene 2' }], rows: [], data: [], boxes: [], links: [] });
+export const emptyPlan = (name = 'New plan', scene = 'Scene') => ({ version: VERSION, name, scenes: [1, 2].map((n) => ({ id: uid(), name: `${scene} ${n}` })), rows: [], data: [], boxes: [], links: [] });
 
 // ---------- reading ----------
 const byId = (list, id) => list.find((x) => x.id === id);
@@ -35,18 +35,23 @@ export const rowsOf = (p, layer, scenes, ui) => p.rows.filter((r) => r.layer ===
 /** Row of a box, or null when its block has no rows. A box without a valid row belongs to the first one. */
 export const rowOf = (p, b) => { const rs = rowsOf(p, b.layer, b.scenes, inUi(b)); return byId(rs, b.row) ?? rs[0] ?? null; };
 
+/** Texts of the warnings. The interface passes its own, in the language of the user. */
+const WARNINGS = {
+  outlives: (a, b, scenes) => `${a} lives for the whole app, but ${b} disappears with ${scenes}.`,
+  never: (a, b) => `${a} and ${b} are never in the same scene.`,
+  also: (a, b, scenes) => `${a} also lives in ${scenes}, where ${b} does not exist.`,
+};
 /** Why a link is wrong, or ''. What a box uses must be alive wherever the box is alive. Events and creation are fine. */
-export function problemOf(p, l) {
+export function problemOf(p, l, says = WARNINGS) {
   if (l.t !== 'uses') return '';
   const a = boxOf(p, l.from), b = boxOf(p, l.to);
   if (!a || !b || b.layer === 'app') return '';
-  if (a.layer === 'app') return `${a.name} lives for the whole app, but ${b.name} disappears with ${sceneNames(p, b.scenes)}.`;
+  if (a.layer === 'app') return says.outlives(a.name, b.name, sceneNames(p, b.scenes));
   const miss = a.scenes.filter((s) => !b.scenes.includes(s));
   if (!miss.length) return '';
-  return miss.length === a.scenes.length ? `${a.name} and ${b.name} are never in the same scene.`
-    : `${a.name} also lives in ${sceneNames(p, miss)}, where ${b.name} does not exist.`;
+  return miss.length === a.scenes.length ? says.never(a.name, b.name) : says.also(a.name, b.name, sceneNames(p, miss));
 }
-export const problems = (p) => p.links.map((link) => ({ link, text: problemOf(p, link) })).filter((x) => x.text);
+export const problems = (p, says) => p.links.map((link) => ({ link, text: problemOf(p, link, says) })).filter((x) => x.text);
 
 /** Start-up step of each box: entry points are 1, what they create 2, and so on. */
 export function creationSteps(p) {
@@ -75,9 +80,10 @@ export function tiersOf(p, boxes) {
 /**
  * Blocks of one area. Every set of scenes in use is a block; blocks with several scenes are packed in lanes without
  * overlapping, and the last lane has one block per scene.
+ * With `only`, the id of a scene: the blocks of that scene, one per lane and one column wide.
  * → [[{ scenes, boxes, from, to, runs: [{ from, to, on }] }]]
  */
-export function lanesOf(p, layer, ui) {
+export function lanesOf(p, layer, ui, only = '') {
   const ids = p.scenes.map((s) => s.id), sets = new Map(ids.map((i) => [i, []]));
   const at = (list) => { const k = ids.filter((i) => list.includes(i)).join(); if (!sets.has(k)) sets.set(k, []); return sets.get(k); };
   p.boxes.filter((b) => b.layer === layer && inUi(b) === !!ui).forEach((b) => at(b.scenes).push(b));
@@ -90,6 +96,7 @@ export function lanesOf(p, layer, ui) {
     }
     return { scenes, boxes, from, to, runs };
   });
+  if (only) return blocks.filter((b) => b.scenes.includes(only)).sort((a, b) => b.scenes.length - a.scenes.length).map((b) => [{ ...b, from: 0, to: 0, runs: [{ from: 0, to: 0, on: true }] }]);
   const lanes = [];
   blocks.filter((b) => b.scenes.length > 1).sort((a, b) => b.scenes.length - a.scenes.length).forEach((b) => {
     const lane = lanes.find((l) => l.every((x) => x.to < b.from || x.from > b.to));
@@ -123,10 +130,10 @@ export function moveBox(p, id, { layer, scenes, ui, row = '' }, before = '') {
   p.boxes.splice(i < 0 ? p.boxes.length : i, 0, b);
 }
 /** New row in a block. The first time, the boxes already there go to a "General" row. → the new row */
-export function addRow(p, layer, scenes, ui, name = 'New row') {
+export function addRow(p, layer, scenes, ui, name = 'New row', first = 'General') {
   const base = { layer, sc: [...scenes], ui: !!ui }, row = { ...base, id: uid(), name };
   if (!rowsOf(p, layer, scenes, ui).length) {
-    const general = { ...base, id: uid(), name: 'General' };
+    const general = { ...base, id: uid(), name: first };
     p.boxes.filter((b) => b.layer === layer && inUi(b) === !!ui && sameSet(b.scenes, scenes)).forEach((b) => { b.row = general.id; });
     p.rows.push(general);
   }
@@ -167,6 +174,8 @@ export function removeItem(p, { k, id }) {
 }
 
 // ---------- file ----------
+/** Error with a `key`, so the interface can say it in the language of the user. */
+const fail = (key, text) => Object.assign(new Error(text), { key });
 const str = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 const arr = (v) => (Array.isArray(v) ? v.filter((x) => x != null) : []);
 const oneOf = (v, set, def) => (Object.hasOwn(set, v) ? v : def);
@@ -176,22 +185,22 @@ const oneOf = (v, set, def) => (Object.hasOwn(set, v) ? v : def);
  * references may use names as well as ids. → { plan, dropped } with what could not be understood.
  */
 export function normalize(raw) {
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.boxes) || !Array.isArray(raw.scenes)) throw new Error('This is not a Strata plan.');
-  if (raw.version > VERSION) throw new Error('This plan was made with a newer version of Strata.');
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.boxes) || !Array.isArray(raw.scenes)) throw fail('notPlan', 'This is not a Strata plan.');
+  if (raw.version > VERSION) throw fail('newerPlan', 'This plan was made with a newer version of Strata.');
   const dropped = [];
   const list = (v) => { // items with a unique id
     const seen = new Set();
-    return arr(v).filter((x) => typeof x === 'object').map((x) => { let id = str(x.id).replace(/,/g, '_') || uid(); if (seen.has(id)) { dropped.push(`repeated id "${id}"`); id = uid(); } seen.add(id); return { ...x, id, name: str(x.name) || str(x.id) || 'Unnamed' }; });
+    return arr(v).filter((x) => typeof x === 'object').map((x) => { let id = str(x.id).replace(/,/g, '_') || uid(); if (seen.has(id)) { dropped.push(`id "${id}"`); id = uid(); } seen.add(id); return { ...x, id, name: str(x.name) || str(x.id) || 'Unnamed' }; });
   };
   const ref = (items, v) => (byId(items, v) ?? items.find((x) => x.name === v))?.id;
-  const refs = (items, v, where) => [...new Set(arr(v).map((x) => { const id = ref(items, x); if (!id) dropped.push(`"${str(x)}" in ${where}`); return id; }).filter(Boolean))];
+  const refs = (items, v, where) => [...new Set(arr(v).map((x) => { const id = ref(items, x); if (!id) dropped.push(`"${str(x)}" (${where})`); return id; }).filter(Boolean))];
   const scenes = list(raw.scenes).map(({ id, name }) => ({ id, name }));
   if (!scenes.length) scenes.push({ id: uid(), name: 'Scene 1' });
   const inOrder = (ids) => scenes.map((s) => s.id).filter((i) => ids.includes(i));
   const data = list(raw.data).map((d) => ({ id: d.id, name: d.name, what: str(d.what), mut: !!d.mut }));
   const rows = list(raw.rows).map((r) => {
     const layer = oneOf(r.layer, LAYERS, 'logic');
-    return { id: r.id, name: r.name, layer, sc: layer === 'app' ? [] : inOrder(refs(scenes, r.sc, `row ${r.name}`)), ui: layer === 'scene' && !!r.ui };
+    return { id: r.id, name: r.name, layer, sc: layer === 'app' ? [] : inOrder(refs(scenes, r.sc, r.name)), ui: layer === 'scene' && !!r.ui };
   }).filter((r) => r.layer === 'app' || r.sc.length);
   const boxes = list(raw.boxes).map((b) => {
     const layer = oneOf(b.layer, LAYERS, 'app'), ids = layer === 'app' ? [] : inOrder(refs(scenes, b.scenes, b.name));
@@ -205,7 +214,7 @@ export function normalize(raw) {
   });
   const links = list(raw.links).flatMap((l) => {
     const from = ref(boxes, l.from), to = ref(boxes, l.to);
-    if (!from || !to || !Object.hasOwn(LINKS, l.t)) { dropped.push(`connection ${str(l.from)} > ${str(l.to)}`); return []; }
+    if (!from || !to || !Object.hasOwn(LINKS, l.t)) { dropped.push(`${str(l.from)} > ${str(l.to)}`); return []; }
     const comp = (id, c) => ref(byId(boxes, id).comps, c) ?? '';
     return [{ id: l.id, t: l.t, from, fc: comp(from, l.fc), to, tc: comp(to, l.tc), why: str(l.why) }];
   });
@@ -214,7 +223,7 @@ export function normalize(raw) {
 
 export const loadText = (text) => {
   let raw;
-  try { raw = JSON.parse(text.replace(/^\ufeff/, '')); } catch { throw new Error('The file is not valid JSON.'); }
+  try { raw = JSON.parse(text.replace(/^\ufeff/, '')); } catch { throw fail('notJson', 'The file is not valid JSON.'); }
   return normalize(raw);
 };
 /** One item per line and no empty fields, so Git diffs show exactly what changed. */
