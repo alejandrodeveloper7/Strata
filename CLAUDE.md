@@ -29,20 +29,24 @@ they live) and columns (in which scenes). It saves a JSON plan plus a Markdown v
 - Write everything as if the repository were public: README, docs, code, test data, images, commits, PRs and releases in
   English, neutral, without personal details, quotes or notes about who asked for what. No paid assets.
 - `README.md` is only for people who use or build the app: title, wide animated GIF, short description, screenshot of the
-  app, a few highlights, the rest under "All features". The GIF comes from `scripts/hero/render.mjs`.
+  app, a few highlights, the rest under "All features". The GIF comes from `scripts/hero/render.mjs` and the screenshot from `scripts/screenshot.mjs`.
+  The license is MIT with the Commons Clause: write "source available", never "open source".
   Nothing about these docs or the release process. Update it, and the images if the look changed, with every new feature.
 
 ## Code rules
 - `src/plan.js`, `brief.js`, `sample.js` are pure: no DOM, no Tauri. Every rule about the plan (order, warnings, blocks,
-  edits, file format) lives in `plan.js`.
+  edits, file format) lives in `plan.js`. `route.js` is pure too: the paths of the lines.
 - Every change to the plan goes through `edit()` in `app.js`, which keeps the undo snapshot and autosaves (D-003).
 - `src/ui/board.js` and `panel.js` turn the state into HTML and never change the plan. User text always through `esc()` (D-004).
 - A new button gets a `data-<action>` attribute and an entry in `ACTIONS` (`app.js`), not its own listener.
-- `src/io.js` is the only module that knows about Tauri.
+- `src/io.js` is the only module that knows about Tauri. The only address the app contacts is `api.github.com`; `open_url` opens only pages of this repository.
 - The plan file is also edited by agents: keep it readable, add fields with defaults in `normalize()`, never rename one
   without migrating it, and never overwrite a change made on disk without asking (D-006).
 - Rust (`src-tauri/src/main.rs`) only does what the webview cannot. Keep commands small and generic.
 - No new runtime dependency without a decision entry. The JS side has zero dependencies on purpose.
-- UI text in English. Dark theme only; colors come from the CSS variables in `src/styles.css`.
+- Every text of the interface lives in `src/i18n.js`, in English and Spanish at the same time. What `brief.js` writes for agents is always English.
+- `src/common/` is the common base shared by several apps. Never edit it for Strata only: read its `README.md` first.
+- What the board looks like (one scene, folded parts) is state of the view: it never goes in the plan file.
+- Dark theme only; colors come from the CSS variables in `src/styles.css`. Pressed and main buttons use `--accent`; colors with a meaning never do.
 - Bump the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, the root package in `src-tauri/Cargo.lock` and
   the `assemblyIdentity` in `src-tauri/windows-app-manifest.xml` (as X.Y.Z.0) together. CI fails if they differ.

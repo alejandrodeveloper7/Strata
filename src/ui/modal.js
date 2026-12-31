@@ -1,11 +1,13 @@
 // Dialogs. modal() resolves with the value of the button that was pressed, or null when dismissed.
 import { h } from './dom.js';
+import { t } from '../setup.js';
 
 let open = 0;
 export const modalOpen = () => open > 0;
 
 /**
  * modal({ title, body, buttons: [{ label, value, primary, danger, check }], wide, cancel })
+ * `cancel` is false, or the text of the button that dismisses it.
  * `check()` runs before closing: return a message to keep the dialog open and show it.
  */
 export function modal({ title, body, buttons, wide = false, cancel = true }) {
@@ -17,7 +19,7 @@ export function modal({ title, body, buttons, wide = false, cancel = true }) {
       const msg = b.check?.();
       if (msg) { err.textContent = msg; err.hidden = false; } else close(b.value);
     };
-    const foot = h('div.modal-foot', h('div.spacer'), cancel && h('button', { onclick: () => close(null) }, 'Cancel'),
+    const foot = h('div.modal-foot', h('div.spacer'), cancel && h('button', { onclick: () => close(null) }, cancel === true ? t('cancel') : cancel),
       buttons.map((b) => h(`button${b.primary ? '.primary' : ''}${b.danger ? '.danger-ghost' : ''}`, { onclick: () => press(b) }, b.label)));
     const box = h(`div.modal${wide ? '.wide' : ''}`, { role: 'dialog', 'aria-label': title }, h('h3', title), h('div.modal-body', body), err, foot);
     const back = h('div.modal-back', box);
@@ -33,7 +35,7 @@ export function modal({ title, body, buttons, wide = false, cancel = true }) {
     });
     open++;
     document.body.append(back);
-    (box.querySelector('.modal-body input:not([type=checkbox]):not([type=radio]), .modal-body select') ?? box.querySelector('button.primary') ?? foot.querySelector('button')).focus();
+    (box.querySelector('.modal-body input:not([type=checkbox]):not([type=radio]), .modal-body select') ?? box.querySelector('.modal-foot .primary') ?? foot.querySelector('button')).focus();
   });
 }
 
@@ -41,7 +43,7 @@ export const confirm = (title, text, label, danger = false) =>
   modal({ title, body: h('p', text), buttons: [{ label, value: true, primary: !danger, danger }] });
 
 /** One text field. `check(value)` returns a message when it is not valid. */
-export async function prompt(title, { label, value = '', ok = 'OK', check }) {
+export async function prompt(title, { label, value = '', ok = t('ok'), check }) {
   const inp = h('input', { value, spellcheck: false });
   const v = await modal({ title, body: h('label', label, inp), buttons: [{ label: ok, value: true, primary: true, check: () => check?.(inp.value) }] });
   return v ? inp.value : null;

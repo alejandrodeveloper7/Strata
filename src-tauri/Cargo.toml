@@ -1,10 +1,10 @@
 [package]
 name = "strata"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Strata - Architecture planner for Unity games"
 authors = ["alejandrodeveloper7"]
-license = "MIT"
+license-file = "../LICENSE"
 repository = "https://github.com/alejandrodeveloper7/Strata"
 
 [build-dependencies]

@@ -17,12 +17,28 @@ export const exists = (path) => (IS_TAURI ? inv('file_exists', { path }) : Promi
 export const dataDir = () => inv('data_dir');
 export const removeFile = (path) => inv('remove_file', { path });
 
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 /** Write text (temp file + rename in the app). */
 export async function writeText(path, text) {
   if (IS_TAURI) return inv('write_text', { path, text });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text])); a.download = fileName(path); a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  download(new Blob([text]), fileName(path));
+}
+
+/** Write bytes to a new file (temp file + rename in the app). */
+export async function writeBytes(path, blob) {
+  if (IS_TAURI) return inv('write_bytes', new Uint8Array(await blob.arrayBuffer()), { headers: { 'x-path': encodeURIComponent(path) } });
+  return download(blob, fileName(path));
+}
+/** Version of the app, or '' in a plain browser. */
+export const appVersion = async () => (IS_TAURI ? T.app.getVersion() : '');
+/** Open a page of this app's repository in the browser. */
+export async function openUrl(url) {
+  if (IS_TAURI) return inv('open_url', { url });
+  window.open(url, '_blank', 'noopener');
 }
 
 /** Pick files. filters = [{ name, extensions }]. → array of sources (empty when cancelled). */

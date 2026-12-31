@@ -5,34 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Strata</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="common/common.css">
 </head>
 <body>
 <header>
-  <button id="name" title="Rename the plan"></button>
-  <div id="modes" role="group" aria-label="View"></div>
+  <button id="name" data-t-title="renameTip"></button>
+  <div id="modes" role="group" data-t-aria-label="view"></div>
   <span class="sp"></span>
-  <input id="find" type="search" placeholder="Find" aria-label="Find a box" spellcheck="false">
+  <input id="find" type="search" data-t-placeholder="find" data-t-aria-label="findBox" spellcheck="false">
   <button id="warn"></button>
-  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
-  <button id="new" title="Ctrl+N">New</button><button id="open" title="Ctrl+O">Open</button><button id="save" title="Ctrl+S">Save</button>
-  <button id="agents" title="Give the plan to a coding agent">Agents</button>
+  <button id="undo" class="icon" title="Ctrl+Z" data-t-aria-label="undo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 2.5 7 6 10.5M3 7h7.5a4 4 0 0 1 0 8H7"/></svg></button><button id="redo" class="icon" title="Ctrl+Y" data-t-aria-label="redo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 15.5 7 12 10.5M15 7H7.5a4 4 0 0 0 0 8H11"/></svg></button>
+  <button id="new" title="Ctrl+N" data-t="new"></button><button id="open" title="Ctrl+O" data-t="open"></button><button id="save" title="Ctrl+S" data-t="save"></button>
+  <button id="image" data-t="image" data-t-title="imageTip"></button>
+  <button id="agents" data-t="agents" data-t-title="agentsTip"></button>
+  <button id="settings" class="icon" data-t-title="base.settings" data-t-aria-label="base.settings"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h7M13.5 5H16M2 13h2.5M9 13h7"/><circle cx="11.2" cy="5" r="2.2"/><circle cx="6.7" cy="13" r="2.2"/></svg></button>
+  <button id="update" class="solid" hidden></button>
 </header>
 <main>
   <div id="pane"><div id="size"><div id="board"></div></div></div>
-  <div id="zoom" role="group" aria-label="Zoom">
-    <button data-z="out" aria-label="Zoom out">−</button><button data-z="one" id="zpc" title="Back to 100%">100%</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="fit">Fit</button>
+  <div id="zoom" role="group" data-t-aria-label="zoom">
+    <button data-z="out" data-t-aria-label="zoomOut">−</button><button data-z="one" id="zpc" data-t-title="zoomOne">100%</button><button data-z="in" data-t-aria-label="zoomIn">+</button><button data-z="fit" data-t="fit"></button><button id="compact" data-compact data-t="compact" data-t-title="compactTip"></button>
   </div>
-  <section id="panel" class="shut" aria-label="Details"></section>
-  <section id="start" hidden aria-label="Start">
+  <section id="panel" class="shut" data-t-aria-label="details"></section>
+  <section id="start" hidden aria-label="Strata">
     <div>
       <h1>Strata</h1>
-      <p>Plan the scripts of a Unity game by how long they live and in which scenes.</p>
-      <div class="seg"><button class="solid" data-start="new">New plan</button><button data-start="open">Open</button><button data-start="sample">Look at a sample</button></div>
+      <p data-t="startText"></p>
+      <div class="seg"><button class="solid" data-start="new" data-t="newPlan"></button><button data-start="open" data-t="open"></button><button data-start="sample" data-t="sample"></button></div>
       <div id="recent"></div>
     </div>
   </section>
 </main>
-<div id="drop" hidden>Drop a plan to open it</div>
+<div id="drop" hidden data-t="dropHere"></div>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
