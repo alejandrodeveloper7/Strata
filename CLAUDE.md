@@ -47,6 +47,6 @@ they live) and columns (in which scenes). It saves a JSON plan plus a Markdown v
 - Every text of the interface lives in `src/i18n.js`, in English and Spanish at the same time. What `brief.js` writes for agents is always English.
 - `src/common/` is the common base shared by several apps. Never edit it for Strata only: read its `README.md` first.
 - What the board looks like (one scene, folded parts) is state of the view: it never goes in the plan file.
-- Dark theme only; colors come from the CSS variables in `src/styles.css`. Pressed and main buttons use `--accent`; colors with a meaning never do.
+- Dark theme only; colors come from the CSS variables in `src/styles.css`. A new grey (surface, line, dim text) is one more variable there and in `GREYS` (`src/setup.js`), or it ignores the background color. Pressed and main buttons use `--accent`; colors with a meaning never do.
 - Bump the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, the root package in `src-tauri/Cargo.lock` and
   the `assemblyIdentity` in `src-tauri/windows-app-manifest.xml` (as X.Y.Z.0) together. CI fails if they differ.

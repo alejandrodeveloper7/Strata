@@ -1,9 +1,9 @@
 # Progress
 
-_Last updated: 2026-12-31 · Version: 0.2.0_
+_Last updated: 2026-12-31 · Version: 0.3.0_
 
 ## State
-Version 0.2.0. Tested in Node and in headless Chromium with a fake Tauri; CI builds it on Windows. Still to
+Version 0.3.0. Tested in Node and in headless Chromium with a fake Tauri; CI builds it on Windows. Still to
 check by hand on a Windows desktop: saving a plan and getting both files, copying and saving the image, opening the download page.
 
 ## Done (v0.1.0)
@@ -20,6 +20,9 @@ check by hand on a Windows desktop: saving a plan and getting both files, copyin
 - Common base: settings, English and Spanish, app color, notice of new versions, link for bugs and ideas.
 - MIT with the Commons Clause, licenses of the libraries in the zip, forms for issues.
 - README opens with an animation: layers, the five views and the text for agents.
+
+## Done (v0.3.0)
+- Background color, besides the accent: six dark backgrounds from the common base (D-018).
 
 ## Next steps
 - Compare the plan with the C# code of the project (classes and interfaces first; lifetime is harder to know).

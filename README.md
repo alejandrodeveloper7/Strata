@@ -37,7 +37,7 @@
 - **Export the board as an image:** copy it or save it as a PNG, exactly as you are seeing it.
 - **Editing:** drag boxes between layers, scenes and rows, drag from a box or a component to connect it, undo and redo, find, zoom and pan.
 - **Files:** a readable `.strata.json` that works well with Git, saved automatically, and a `.md` with the same plan next to it. A copy of unsaved work is recovered at the next start.
-- **Interface:** English and Spanish, dark theme, and a color for the app of your choice.
+- **Interface:** English and Spanish, dark theme, and the background and accent colors of your choice.
 - **New versions:** a notice inside the app when there is one. It can be turned off.
 - **Private:** your plans stay on your PC. The only connection asks GitHub, once a day at most, whether there is a new version.
 

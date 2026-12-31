@@ -13,7 +13,7 @@ export async function boardImage(title, subtitle, scale = 2) {
   const copy = board.cloneNode(true);
   copy.style.cssText = `position:relative;width:${w}px;height:${tall}px`;
   const css = await (await fetch('styles.css')).text();
-  const page = h('div', { style: `width:${w}px;height:${height}px;background:var(--bar);color:var(--ink);font:${getComputedStyle(document.body).font};line-height:1.4;--accent:${root.getPropertyValue('--accent')};--on-accent:${root.getPropertyValue('--on-accent')}` },
+  const page = h('div', { style: `width:${w}px;height:${height}px;background:var(--bar);color:var(--ink);font:${getComputedStyle(document.body).font};line-height:1.4;${document.documentElement.style.cssText};--accent:${root.getPropertyValue('--accent')};--on-accent:${root.getPropertyValue('--on-accent')}` },
     h('style', css + HIDE), h('div', { style: `height:${head}px;display:flex;align-items:center;gap:14px;padding:0 18px` }, h('b', { style: 'font-size:20px' }, title), h('span', { style: 'color:var(--mut)' }, subtitle)), copy);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(page)}</foreignObject></svg>`;
   const img = new Image();

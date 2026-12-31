@@ -24,10 +24,10 @@ Writes `THIRD-PARTY-NOTICES.txt` for the zip: the license of every Rust library,
 | CI | `actions/checkout`, `setup-node`, `dtolnay/rust-toolchain`, `Swatinem/rust-cache`, `upload-artifact`, `softprops/action-gh-release`, `rcedit` 2.0.0 | Build & release |
 
 ## `src/common/` – common base, the same folder in several apps
-See its `README.md`. `core.js` (versions, languages, contrast, settings; pure), `texts.js`, `base.js` (`createBase`), `common.css`.
+See its `README.md`. `core.js` (versions, languages, contrast, `tint`, settings; pure), `texts.js`, `base.js` (`createBase`), `common.css`.
 
 ## `src/setup.js` and `src/i18n.js`
-`setup.js`: `REPO`, `base` (the common base of this app), `t(key, ...args)`, `onBaseChange(fn)`. `i18n.js`: `TEXTS`, every text of the interface in both languages.
+`setup.js`: `GREYS` (variables that follow the background color), `REPO`, `base` (the common base of this app), `t(key, ...args)`, `onBaseChange(fn)`. `i18n.js`: `TEXTS`, every text of the interface in both languages.
 
 ## `src/route.js` (pure) – paths of the lines
 | Export | What |
